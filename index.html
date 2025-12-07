@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>惇惇台中慶生一日遊</title>
+    <style>
+        /* ==== 顏色變數定義 ==== */
+        :root {
+            --color-primary-blue: #007bff; /* 景點/移動 */
+            --color-primary-red: #d9534f; /* 用餐/慶生 */
+            --color-light-bg: #f8f9fa;
+            --color-content-bg: #e9ecef;
+            --color-details-bg: #fff3cd;
+        }
+
+        /* ==== 基本樣式與排版 ==== */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 10px;
+            background-color: #f4f7f6;
+            color: #333;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: var(--color-primary-red);
+            border-bottom: 3px solid var(--color-primary-red);
+            padding-bottom: 10px;
+            font-size: 1.8em;
+            display: inline-block;
+        }
+
+        /* ==== 選單樣式 ==== */
+        #plan-selector-container {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #plan-selector {
+            padding: 10px 15px;
+            font-size: 16px;
+            border-radius: 8px;
+            border: 2px solid #5cb85c;
+            background-color: white;
+            cursor: pointer;
+            width: 90%; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        /* ==== 行程容器樣式 ==== */
+        #itinerary-display {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: none; 
+        }
+
+        /* ==== 時間軸樣式 (手機優先) ==== */
+        .timeline {
+            position: relative;
+            padding: 0 0 0 25px; /* 左側留出空間給時間軸線 */
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 10px;
+            width: 4px;
+            height: 100%;
+            background: #ccc;
+            transform: none;
+        }
+
+        .timeline-item {
+            display: block;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .timeline-time {
+            width: 100%;
+            text-align: left;
+            padding: 0 0 5px 15px;
+            font-size: 1.0em;
+            color: #555;
+            display: block;
+        }
+
+        .timeline-content {
+            width: 100%;
+            padding: 15px;
+            border-left: 5px solid var(--color-primary-blue);
+            box-sizing: border-box;
+            background-color: var(--color-content-bg);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            overflow: auto;
+        }
+        
+        /* 點擊時的互動效果 */
+        .timeline-content.active {
+            background-color: var(--color-light-bg); 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transform: translateY(-2px);
+        }
+
+        .timeline-content h3 {
+            font-size: 1.2em;
+            margin-top: 0;
+            color: var(--color-primary-blue);
+        }
+
+        .is-meal {
+            border-color: var(--color-primary-red) !important; /* 紅色邊框強調用餐 */
+        }
+
+        .is-meal h3 {
+            color: var(--color-primary-red);
+        }
+
+        .timeline-marker {
+            position: absolute;
+            top: 20px;
+            left: 10px; 
+            width: 18px;
+            height: 18px;
+            background-color: var(--color-primary-blue); /* 預設藍色 */
+            border: 2px solid white;
+            border-radius: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+        
+        /* 用餐標記點設為紅色 */
+        .is-meal .timeline-marker {
+            background-color: var(--color-primary-red); 
+        }
+
+        /* ==== 互動式資訊彈出區塊 (Details Box) ==== */
+        .details-box {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: var(--color-details-bg);
+            border: 1px solid #ffeeba;
+            border-radius: 5px;
+            display: none;
+            overflow: hidden;
+            /* 讓展開/收合更平滑 */
+            max-height: 0;
+            opacity: 0;
+            transition: all 0.4s ease-out;
+        }
+        
+        .details-box.show {
+            display: block;
+            max-height: 500px; /* 設一個足夠大的高度 */
+            opacity: 1;
+        }
+        
+        .details-box p {
+            margin: 5px 0;
+            word-break: break-word;
+        }
+
+        .itinerary-description {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-top: 5px;
+            border-top: 1px dashed #ced4da;
+            padding-top: 5px;
+        }
+        
+        /* ==== 按鈕樣式 ==== */
+        .map-link-container, .website-link-container {
+            display: block;
+            margin: 8px 0;
+        }
+
+        .map-button, .website-button {
+            background-color: #5cb85c; /* 地圖: 綠色 */
+            color: white;
+            border: none;
+            padding: 10px 15px; /* 增加點擊區域 */
+            text-align: center;
+            text-decoration: none;
+            display: block; 
+            font-size: 15px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .website-button {
+            background-color: var(--color-primary-blue); /* 官網: 藍色 */
+        }
+        
+        .website-button:hover {
+            background-color: #0056b3;
+        }
+
+        .map-button:hover {
+            background-color: #4cae4c;
+        }
+        
+        .small-map-button {
+            padding: 8px 10px;
+            font-size: 13px;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .parking-item {
+            font-size: 0.9em;
+            margin-bottom: 5px;
+            display: block; /* 垂直堆疊 */
+            padding: 5px 0;
+            border-bottom: 1px dotted #e0e0e0;
+        }
+        .parking-list .parking-item:last-child {
+            border-bottom: none;
+        }
+
+        .parking-item span {
+            display: block;
+            margin-bottom: 5px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🎉 惇惇台中慶生一日遊 🎂</h1>
+    </header>
+
+    <div id="plan-selector-container">
+        <label for="plan-selector">選擇行程方案：</label>
+        <select id="plan-selector" onchange="loadItinerary()">
+            <option value="default" disabled selected>請選擇一個方案</option>
+            <option value="plan1">方案一：屋馬燒肉 文心秀泰店 (13:00)</option>
+            <option value="plan2">方案二：茶六燒肉 公益店 (13:00)</option>
+            <option value="plan3">方案三：三山燒肉 文心店 (15:30)</option>
+        </select>
+    </div>
+
+    <div id="itinerary-display">
+        <p style="text-align: center; color: #666; padding: 20px;">請從上方選單選擇一個行程方案來查看詳細規劃。</p>
+    </div>
+
+    <script>
+        // 輔助函數：生成 Google Maps 搜尋連結
+        function createGoogleMapsLink(address) {
+            return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+        }
+        
+        // 輔助函數：根據活動類型返回表情符號
+        function getIcon(title) {
+            if (title.includes('燒肉') || title.includes('午餐')) return '🥩';
+            if (title.includes('國立臺灣美術館')) return '🏛️';
+            if (title.includes('台中文學館')) return '📚';
+            if (title.includes('觀光工廠')) return '🏭';
+            if (title.includes('自然本舖')) return '🛍️';
+            if (title.includes('出發') || title.includes('回程')) return '🚗';
+            if (title.includes('移動')) return '➡️';
+            return '📍';
+        }
+
+        // 1. 定義三個方案的資料結構
+        const itineraries = {
+            plan1: [
+                { time: "08:00", range: "08:00~10:30", title: "板橋出發", description: "從新北市板橋區雙十路一段40號出發，前往台中 (車程預估 2小時30分鐘)", isMeal: false, location: "新北市板橋區雙十路一段40號" }, 
+                { time: "10:30", range: "10:30~12:30", title: "國立臺灣美術館", description: "感受藝術氣息。", location: "臺中市西區五權西路一段2號", url: "https://www.ntmofa.gov.tw/", isMeal: false, parking_details: [
+                    { name: "城市車旅停車場 國立臺灣美術館美術園區站", address: "臺中市西區五權西路一段2號" },
+                    { name: "CITY PARKING 城市車旅停車場(美村二站)", address: "臺中市西區美村路一段485號" }
+                ]}, 
+                { time: "12:30", range: "12:30~13:00", title: "移動至燒肉店", description: "前往屋馬燒肉文心秀泰店 (車程預估 30 分鐘)", isMeal: false }, 
+                { time: "13:00", range: "13:00~14:30", title: "午餐：屋馬燒肉 文心秀泰店", description: "享用美味的燒肉大餐！", location: "臺中市南屯區文心南路289號5樓", url: "https://www.umai.tw/", isMeal: true, parking_details: [
+                    { name: "CITY PARKING 城市車旅停車場 文心秀泰站", address: "臺中市南屯區文心南路289號" },
+                    { name: "豐樂平面停車場（文心秀泰）", address: "臺中市南屯區豐偉路67號" }
+                ]}, 
+                { time: "14:30", range: "14:30~15:10", title: "移動至觀光工廠", description: "前往丸文魚鬆魚丸觀光工廠 (車程預估 40 分鐘)", isMeal: false }, 
+                { time: "15:10", range: "15:10~16:10", title: "丸文魚鬆魚丸觀光工廠", description: "採買伴手禮、觀光工廠參觀。", location: "臺中市大里區工業十一路156號", url: "https://www.wan-wen.com.tw/", isMeal: false, parking_details: [
+                    { name: "丸文魚鬆魚丸觀光工廠 路邊停車", address: "臺中市大里區工業十一路156號" }
+                ]}, 
+                { time: "16:10", range: "16:10~16:25", title: "移動至自然本舖", description: "前往自然本舖 (車程預估 15 分鐘)", isMeal: false }, 
+                { time: "16:25", range: "16:25~17:00", title: "自然本舖", description: "最後採購或休息。", location: "臺中市大里區甲堤七街59號", url: "https://www.naturalshop.com.tw/", isMeal: false, parking_details: [
+                    { name: "全聯福利中心 大里甲堤店", address: "臺中市大里區甲堤路300號" }
+                ]}, 
+                { time: "17:00", range: "17:00~19:30", title: "回程板橋", description: "準備返回新北市板橋區。", isMeal: false, location: "新北市板橋區雙十路一段40號" } 
+            ],
+            plan2: [
+                { time: "08:00", range: "08:00~10:30", title: "板橋出發", description: "從新北市板橋區雙十路一段40號出發，前往台中 (車程預估 2小時30分鐘)", isMeal: false, location: "新北市板橋區雙十路一段40號" }, 
+                { time: "10:30", range: "10:30~12:30", title: "國立臺灣美術館", description: "感受藝術氣息。", location: "臺中市西區五權西路一段2號", url: "https://www.ntmofa.gov.tw/", isMeal: false, parking_details: [
+                    { name: "城市車旅停車場 國立臺灣美術館美術園區站", address: "臺中市西區五權西路一段2號" },
+                    { name: "CITY PARKING 城市車旅停車場(美村二站)", address: "臺中市西區美村路一段485號" }
+                ]}, 
+                { time: "12:30", range: "12:30~13:00", title: "移動至燒肉店", description: "前往茶六燒肉堂 公益店 (車程預估 30 分鐘)", isMeal: false }, 
+                { time: "13:00", range: "13:00~14:30", title: "午餐：茶六燒肉堂 公益店", description: "享用美味的燒肉大餐！", location: "臺中市西區公益路268號", url: "https://ub874001.pixnet.net/blog/post/577936737", isMeal: true, parking_details: [
+                    { name: "台灣聯通停車場-台中大忠場", address: "臺中市西區大忠街97號" },
+                    { name: "大新停車場", address: "臺中市南屯區大墩十二街102號" }
+                ]}, 
+                { time: "14:30", range: "14:30~15:10", title: "移動至觀光工廠", description: "前往丸文魚鬆魚丸觀光工廠 (車程預估 40 分鐘)", isMeal: false }, 
+                { time: "15:10", range: "15:10~16:10", title: "丸文魚鬆魚丸觀光工廠", description: "採買伴手禮、觀光工廠參觀。", location: "臺中市大里區工業十一路156號", url: "https://www.wan-wen.com.tw/", isMeal: false, parking_details: [
+                    { name: "丸文魚鬆魚丸觀光工廠 路邊停車", address: "臺中市大里區工業十一路156號" }
+                ]}, 
+                { time: "16:10", range: "16:10~16:25", title: "移動至自然本舖", description: "前往自然本舖 (車程預估 15 分鐘)", isMeal: false }, 
+                { time: "16:25", range: "16:25~17:00", title: "自然本舖", description: "最後採購或休息。", location: "臺中市大里區甲堤七街59號", url: "https://www.naturalshop.com.tw/", isMeal: false, parking_details: [
+                    { name: "全聯福利中心 大里甲堤店", address: "臺中市大里區甲堤路300號" }
+                ]}, 
+                { time: "17:00", range: "17:00~19:30", title: "回程板橋", description: "準備返回新北市板橋區。", isMeal: false, location: "新北市板橋區雙十路一段40號" } 
+            ],
+            plan3: [
+                { time: "08:00", range: "08:00~10:30", title: "板橋出發", description: "從新北市板橋區雙十路一段40號出發，前往丸文魚鬆魚丸觀光工廠 (車程預估 2小時30分鐘)", isMeal: false, location: "新北市板橋區雙十路一段40號" }, 
+                { time: "10:30", range: "10:30~11:30", title: "丸文魚鬆魚丸觀光工廠", description: "採買伴手禮、觀光工廠參觀。", location: "臺中市大里區工業十一路156號", url: "https://www.wan-wen.com.tw/", isMeal: false, parking_details: [
+                    { name: "丸文魚鬆魚丸觀光工廠 路邊停車", address: "臺中市大里區工業十一路156號" }
+                ]}, 
+                { time: "11:30", range: "11:30~11:45", title: "移動至自然本舖", description: "前往自然本舖 (車程預估 15 分鐘)", isMeal: false }, 
+                { time: "11:45", range: "11:45~12:15", title: "自然本舖", description: "採購或休息。", location: "臺中市大里區甲堤七街59號", url: "https://www.naturalshop.com.tw/", isMeal: false, parking_details: [
+                    { name: "全聯福利中心 大里甲堤店", address: "臺中市大里區甲堤路300號" }
+                ]}, 
+                { time: "12:15", range: "12:15~12:45", title: "移動至文學館", description: "前往台中文學館 (車程預估 30 分鐘)", isMeal: false }, 
+                { time: "12:45", range: "12:45~15:00", title: "台中文學館", description: "享受文學氣息，拍拍照。", location: "臺中市西區樂群街38號", url: "https://www.tlm.taichung.gov.tw/", isMeal: false, parking_details: [
+                    { name: "CITY PARKING 城市車旅停車場 交通局自立站", address: "臺中市西區自立街22號" },
+                    { name: "西區自立停車場", address: "403臺中市西區自立街33號" }
+                ]}, 
+                { time: "15:00", range: "15:00~15:30", title: "移動至燒肉店", description: "前往三山燒肉文心店 (車程預估 30 分鐘)", isMeal: false }, 
+                { time: "15:30", range: "15:30~17:00", title: "下午茶/晚餐：三山燒肉 文心店", description: "享用美味的燒肉大餐！", location: "臺中市南屯區文心路一段536號", url: "https://blog.pklife.tw/2025/03/taichung-san-shan.html", isMeal: true, parking_details: [
+                    { name: "Times 台中大英街停車場", address: "臺中市南屯區大英街485號" },
+                    { name: "Times 台中大業路停車場", address: "臺中市南屯區大業路395號" }
+                ]}, 
+                { time: "17:00", range: "17:00~19:30", title: "回程板橋", description: "準備返回新北市板橋區。", isMeal: false, location: "新北市板橋區雙十路一段40號" } 
+            ]
+        };
+
+        // 2. 載入並顯示行程的函數
+        function loadItinerary() {
+            const selector = document.getElementById('plan-selector');
+            const selectedPlan = selector.value;
+            const itineraryData = itineraries[selectedPlan];
+            const displayContainer = document.getElementById('itinerary-display');
+
+            if (selectedPlan === 'default') {
+                displayContainer.style.display = 'none';
+                return;
+            }
+
+            displayContainer.style.display = 'block'; 
+
+            if (!itineraryData) {
+                displayContainer.innerHTML = '<p style="text-align: center; color: var(--color-primary-red);">找不到該方案的行程資料。</p>';
+                return;
+            }
+
+            let html = '<div class="timeline">';
+            
+            itineraryData.forEach((item, index) => {
+                const mealClass = item.isMeal ? 'is-meal' : '';
+                const icon = getIcon(item.title);
+                
+                // --- 1. 地點資訊與 Google 地圖按鈕 ---
+                let locationHtml = '';
+                if (item.location) {
+                    locationHtml += `<p>📍 **地址**：${item.location}</p>`;
+                    locationHtml += `
+                        <a href="${createGoogleMapsLink(item.location)}" target="_blank" class="map-link-container">
+                            <button class="map-button">🗺️ Google 地圖搜尋 (地點)</button>
+                        </a>
+                    `;
+                } else {
+                    locationHtml += `<p>ℹ️ **地點資訊**：純移動或起/終點，無額外地點資訊。</p>`;
+                }
+                
+                // --- 2. 停車場資訊與 Google 地圖按鈕 ---
+                let parkingHtml = '';
+                if (item.parking_details && item.parking_details.length > 0) {
+                    parkingHtml += '<p style="font-weight: bold; margin-top: 15px; margin-bottom: 5px;">🅿️ 停車場資訊：</p>';
+                    parkingHtml += '<div class="parking-list">';
+                    item.parking_details.forEach(p => {
+                        parkingHtml += `
+                            <div class="parking-item">
+                                <span>${p.name} (${p.address})</span>
+                                <a href="${createGoogleMapsLink(p.address)}" target="_blank">
+                                    <button class="map-button small-map-button">搜尋該停車場</button>
+                                </a>
+                            </div>
+                        `;
+                    });
+                    parkingHtml += '</div>';
+                }
+
+                // --- 3. 官方網站按鈕 ---
+                const websiteButton = item.url
+                    ? `<a href="${item.url}" target="_blank" class="website-link-container">
+                           <button class="website-button">🔗 前往官方網站</button>
+                       </a>`
+                    : '';
+                
+                // --- 4. 組合詳細資訊盒 ---
+                const detailsHtml = `
+                    <div class="details-box" id="details-${selectedPlan}-${index}">
+                        <p>⏰ **預計時間**：${item.range}</p>
+                        ${locationHtml}
+                        ${parkingHtml}
+                        ${websiteButton}
+                    </div>
+                `;
+
+
+                // --- 5. 組合單個行程項目的 HTML 結構 ---
+                html += `
+                    <div class="timeline-item ${mealClass}">
+                        <div class="timeline-time">
+                            ${item.time}
+                        </div>
+                        <div class="timeline-marker"></div>
+                        <div 
+                            class="timeline-content ${mealClass}" 
+                            id="content-${selectedPlan}-${index}"
+                            onclick="toggleDetails('${selectedPlan}-${index}')"
+                        >
+                            <h3>${icon} ${item.title}</h3>
+                            <p class="itinerary-description">${item.description}</p>
+                            ${detailsHtml}
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            displayContainer.innerHTML = html;
+        }
+
+        // 3. 互動式功能：切換詳細資訊的顯示/隱藏
+        function toggleDetails(itemId) {
+            const detailsBox = document.getElementById(`details-${itemId}`);
+            const contentCard = document.getElementById(`content-${itemId}`);
+
+            if (detailsBox.classList.contains('show')) {
+                // 隱藏時
+                detailsBox.classList.remove('show');
+                contentCard.classList.remove('active');
+            } else {
+                // 顯示時
+                detailsBox.classList.add('show');
+                contentCard.classList.add('active');
+            }
+        }
+
+        // 初始載入：確保選單初始值是 'default'，並顯示提示文字
+        document.addEventListener('DOMContentLoaded', () => {
+             document.getElementById('plan-selector').value = 'default';
+             document.getElementById('itinerary-display').style.display = 'block'; // 顯示提示文字
+             document.getElementById('itinerary-display').innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">請從上方選單選擇一個行程方案來查看詳細規劃。</p>';
+        });
+    </script>
+
+</body>
+</html>
